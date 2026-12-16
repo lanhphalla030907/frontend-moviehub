@@ -1,0 +1,17 @@
+import { ShieldCheck, UserRoundCheck, UserRoundX } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ErrorState, PageLoading } from '../../components/common/StateMessage'
+import { adminService } from '../../services/admin.service'
+import { getApiErrorMessage } from '../../utils/api-error'
+import { formatDate } from '../../utils/movie'
+
+export default function AdminPage() {
+  const [data, setData] = useState(null); const [error, setError] = useState('')
+  function load() { setError(''); adminService.list().then(setData).catch((err) => setError(getApiErrorMessage(err))) }
+  useEffect(load, [])
+  async function status(user) { try { await adminService.updateStatus(user.id, !user.isActive); load() } catch (err) { setError(getApiErrorMessage(err)) } }
+  async function role(user, role) { try { if (user.roles.includes(role)) await adminService.removeRole(user.id, role); else await adminService.assignRole(user.id, role); load() } catch (err) { setError(getApiErrorMessage(err)) } }
+  if (!data && !error) return <PageLoading />
+  if (error && !data) return <div className="mx-auto w-[calc(100%-2rem)] max-w-[1180px] pt-12 sm:w-[calc(100%-3rem)] sm:pt-16"><ErrorState message={error} /></div>
+  return <div className="mx-auto w-[calc(100%-2rem)] max-w-[1180px] pt-12 sm:w-[calc(100%-3rem)] sm:pt-16"><div className="mb-7 max-w-[690px]"><p className="mb-3 flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.14em] text-brand-light uppercase"><ShieldCheck size={14} /> Admin only</p><h1 className="font-display text-5xl leading-[.98] sm:text-6xl">Member management</h1><p className="mt-3 leading-relaxed text-[#cfccd0]">Manage account status and role membership. Server authorization remains enforced for every action.</p></div>{error && <p className="mb-5 rounded-md bg-danger/10 px-3 py-2.5 text-sm text-[#ff9993]">{error}</p>}<div className="overflow-auto rounded-xl border border-line"><table className="min-w-[850px] w-full border-collapse text-sm"><thead><tr className="text-left text-[11px] text-muted uppercase"><th className="p-4">Member</th><th className="p-4">Joined</th><th className="p-4">Status</th><th className="p-4">Roles</th><th className="p-4">Actions</th></tr></thead><tbody>{data?.users?.map((user) => <tr className="border-t border-line" key={user.id}><td className="p-4"><strong className="block">{user.name}</strong><span className="text-muted">{user.email}</span></td><td className="p-4">{formatDate(user.createdAt)}</td><td className="p-4"><span className={`rounded-full border border-line px-2 py-1 text-[11px] text-muted ${user.isActive ? 'border-success/40 text-success' : ''}`}>{user.isActive ? 'Active' : 'Inactive'}</span></td><td className="p-4"><div className="flex flex-wrap gap-1.5">{['USER', 'MODERATOR', 'ADMIN'].map((roleName) => <button key={roleName} type="button" className={`rounded-full border border-line px-2 py-1 text-[11px] text-muted transition-colors hover:border-brand ${user.roles.includes(roleName) ? 'border-brand/60 bg-brand/10 text-brand-light' : ''}`} onClick={() => role(user, roleName)}>{roleName}</button>)}</div></td><td className="p-4"><button type="button" className="inline-flex items-center gap-1 text-xs text-muted transition-colors hover:text-copy" onClick={() => status(user)}>{user.isActive ? <><UserRoundX size={15} />Deactivate</> : <><UserRoundCheck size={15} />Activate</>}</button></td></tr>)}</tbody></table></div></div>
+}
